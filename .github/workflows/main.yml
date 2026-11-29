@@ -2,42 +2,43 @@ name: Daily Asset Report Automation
 
 on:
   schedule:
-    # 매일 한국 시간 아침 8시 3분에 자동 실행 (UTC 기준 23시 3분)
-    - cron: '1 23 * * *' 
-  workflow_dispatch: # 깃허브에서 수동으로 버튼 눌러서 실행 가능하게 함
+    # 매일 한국 시간 아침 8시 1분 자동 실행 (UTC 23:01)
+    - cron: '1 23 * * *'
+  workflow_dispatch:
 
-# [핵심] 깃허브 액션이 봇(Bot)으로서 파일(index.html, reports/*.md)을 덮어쓸 수 있도록 쓰기 권한 부여
 permissions:
-  contents: write 
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 1. 내 깃허브 저장소 파일 가져오기
+      - name: 1. 저장소 체크아웃
         uses: actions/checkout@v4
 
-      - name: 2. 파이썬 환경 세팅
-        uses: actions/setup-python@v4
+      - name: 2. Python 3.12 세팅
+        uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          
-      - name: 3. 필요한 파이썬 라이브러리 설치
+          cache: 'pip'
+
+      - name: 3. 의존성 설치 (requirements.txt 단일 기준)
         run: |
-          pip install pandas yfinance gspread oauth2client pyupbit finance-datareader pandas_ta requests holidays pytz tabulate feedparser google-genai google-generativeai
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
 
-
-      - name: 4. 파이썬 메인 스크립트 실행 (HTML 및 마크다운 생성 포함)
+      - name: 4. 시즌2 자산 리포트 파이프라인 실행
         env:
           GCP_CREDENTIALS: ${{ secrets.GCP_CREDENTIALS }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }} # 👈 이거 추가!
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
         run: python main.py
 
-      - name: 5. 변경된 리포트 파일들 자동 커밋
+      - name: 5. 갱신된 웹/마크다운 리포트 자동 커밋
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "🚀 일일 자산 리포트 및 아카이브 업데이트"
-          file_pattern: "index.html style.css reports/*.md"
+          file_pattern: "index.html reports/*.md"
