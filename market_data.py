@@ -460,7 +460,8 @@ def fetch_telegram_macro(
 
         if collected:
             sorted_items = sorted(collected.values(), key=lambda x: x[0])
-            return "\n\n========================\n\n".join(item[1] for item in sorted_items)
+            # 48시간 내 여러 건이 잡혀도 가장 최신 1건만 사용
+            return sorted_items[-1][1]
 
         # 키워드 일치 글이 없을 경우 액션 로그에서 바로 제목 변화를 확인할 수 있게 출력
         if recent_titles_debug:
