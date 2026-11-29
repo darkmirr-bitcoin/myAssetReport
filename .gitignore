@@ -1,1 +1,16 @@
+# 인증 및 환경 변수 파일
 secrets.json
+.env
+*.pem
+*.key
+
+# 파이썬 캐시 및 가상환경
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# IDE 및 임시 덤프 파일
+.vscode/
+.idea/
+source_dump.txt
