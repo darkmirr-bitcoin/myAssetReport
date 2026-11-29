@@ -5,18 +5,24 @@ config.py
 4개 전략 트랙 기본 매핑, UI 스타일 상수를 중앙에서 관리하는 모듈.
 ------------------------------------------------------------------
 """
-
 import os
+import re
 
 # =====================================================================
 # 1. 외부 연동 및 환경 변수 설정
 # =====================================================================
-# 보안 권장: GitHub Secrets에 SPREADSHEET_ID를 등록해 두고 코드 기본값은 추후 제거하는 것이 안전함
-SPREADSHEET_ID = os.environ.get(
-    "SPREADSHEET_ID",
-    "1tZMCE70ZKaSBbh5ls3MlrpQbzpIa278yFT4DPneva6o",
-)
+def _resolve_spreadsheet_id(default_id: str) -> str:
+    """환경변수가 비어 있으면 기본값을 쓰고, 전체 URL이 들어와도 ID만 안전하게 추출한다."""
+    raw = os.environ.get("SPREADSHEET_ID", "").strip()
+    if not raw:
+        return default_id
+    match = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", raw)
+    return match.group(1) if match else raw
 
+
+SPREADSHEET_ID = _resolve_spreadsheet_id(
+    "1tZMCE70ZKaSBbh5ls3MlrpQbzpIa278yFT4DPneva6o"
+)
 # 구글 시트 API 접근 권한 범위 (읽기/쓰기)
 GOOGLE_SHEET_SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
