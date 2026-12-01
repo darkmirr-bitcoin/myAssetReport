@@ -223,4 +223,53 @@ def generate_reports(
 
     # 4) 연관 리포트 링크 카드 생성
     link_cards_html = "\n".join(
-        f'<a href="{html.escape(link["url"])}" target="_blank" class="link
+        f'<a href="{html.escape(link["url"])}" target="_blank" class="link-card">'
+        f'<span class="icon">{link["icon"]}</span>'
+        f'<span class="text">{html.escape(link["text"])}</span></a>'
+        for link in RELATED_REPORTS
+    )
+
+    # 5) 최종 index.html 저장
+    html_content = f"""<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>일일 자산 리포트 ({html.escape(date_str)})</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h2>📊 일일 자산 리포트</h2>
+    <div class="summary-header">
+        <p>🕒 <strong>업데이트:</strong> {time_str} (KST) / 미국 기준일: {html.escape(date_str)}</p>
+        <p>💵 <strong>적용 환율:</strong> 1달러 = <strong>{exchange_rate:,.2f}원</strong></p>
+    </div>
+
+    {action_board_html}
+    {macro_html}
+
+    <h3 style="text-align: center; color: #2c3e50; margin-top: 40px;">💰 내 자산 현황</h3>
+    {html_table}
+
+    <div class="report-links">
+        <h3>🔗 연관 시황 리포트 바로가기</h3>
+        <div class="link-cards">
+            {link_cards_html}
+        </div>
+    </div>
+</body>
+</html>
+"""
+    with open("index.html", "w", encoding="utf-8") as f:
+        f.write(html_content)
+
+    # 6) 일별 마크다운 아카이브 저장
+    os.makedirs("reports", exist_ok=True)
+    df_md = df_today.copy()
+    df_md["수익률(%)"] = (df_md["수익률(%)"] * 100).round(2).astype(str) + "%"
+    md_content = f"# 📅 자산 기록 ({date_str})\n\n" + df_md.to_markdown(index=False)
+
+    with open(f"reports/{date_str}.md", "w", encoding="utf-8") as f:
+        f.write(md_content)
+
+    print(f"✅ 웹/마크다운 리포트 생성 완료 (index.html, reports/{date_str}.md)")
