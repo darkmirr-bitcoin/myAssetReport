@@ -56,8 +56,12 @@ def generate_daily_ai_analysis(
         return fallback
 
     # 토큰 절약을 위해 실제 액션/주의가 뜬 종목은 상세 JSON으로, 홀딩 종목은 티커 목록만 전달
-    action_targets = [s for s in signals if s["signal"] not in ("[홀딩]", "[데이터 없음]")]
+    action_targets = [
+        s for s in signals
+        if s["signal"] not in ("[홀딩]", "[데이터 없음]", "[현금 보유]")
+    ]
     holding_tickers = [s["ticker"] for s in signals if s["signal"] == "[홀딩]"]
+    cash_tickers = [s["ticker"] for s in signals if s["signal"] == "[현금 보유]"]
 
     prompt = f"""
     기준일(미국 증시): {us_date_str}
