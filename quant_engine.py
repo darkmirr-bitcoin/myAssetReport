@@ -85,6 +85,8 @@ def resolve_strategy(
             return "추세단기"
 
     clean = normalize_ticker(ticker)
+    if clean in DEFAULT_CASH_TICKERS:
+        return "현금"
     if asset_type == "연금저축" or clean in DEFAULT_LONG_TERM_TICKERS:
         return "장기"
     if clean in DEFAULT_HEDGING_TICKERS:
@@ -209,6 +211,19 @@ def evaluate_signal(
     계산된 지표를 4개 전략 트랙의 엄격한 우선순위에 대입해 최종 매매 시그널을 확정한다.
     LLM을 거치지 않으므로 동일한 차트 수치에 대해 언제나 100% 일관된 판정을 보장한다.
     """
+    # -------------------------------------------------
+    # [트랙 0] 현금 (USD/KRW 예수금 및 대기자금)
+    # -------------------------------------------------
+    if strategy == "현금":
+        return AssetSignal(
+            ticker=ticker,
+            asset_type=asset_type,
+            strategy=strategy,
+            signal="[현금 보유]",
+            reasons=["현금성 자산(예수금): 기술적 분석 제외, 역발상 매수 대기자금"],
+            return_pct=0.0,
+            metrics={},
+        )
     # -------------------------------------------------
     # [트랙 1] 장기 (연금/ISA ETF, 국채 등)
     # -------------------------------------------------
@@ -442,6 +457,30 @@ def process_asset_sheet_and_scan(
             continue
 
         strategy = resolve_strategy(ticker, category, row.get("전략"))
+
+        # 현금성 자산(USD, KRW 등): 시세 API 호출 차단 + 오염된 현재가/보조지표 원복
+        if strategy == "현금":
+            buy_price = float(df.at[idx, "매수가"])
+            qty = float(df.at[idx, "수량"])
+
+            # 매수가가 있으면 원금=평가금(1:1)으로 복구 (매수가=1·수량=보유달러, 매수가=보유달러·수량=1 모두 호환)
+            if buy_price > 0:
+                df.at[idx, "현재가"] = _smart_round(buy_price, is_usd)
+            elif qty != 1.0 or float(df.at[idx, "현재가"]) == 0.0:
+                df.at[idx, "현재가"] = 1.0
+
+            for ind_col in (
+                "RSI", "EMA5", "EMA20", "EMA50", "EMA100",
+                "BB상단", "BB하단", "MACD", "MACD히스토그램", "OBV", "거래량강도(%)",
+            ):
+                df.at[idx, ind_col] = 0.0
+            df.at[idx, "추세상태"] = "💵 현금"
+            df.at[idx, "OBV추세"] = "-"
+
+            sig = evaluate_signal(ticker, category, strategy, 0.0, {}, fng_score)
+            signals.append(asdict(sig))
+            continue
+          
         need_sheet_update = is_open or (float(df.at[idx, "현재가"]) == 0.0)
 
         # 장기 트랙이면서 휴장일 + 기존 현재가가 있으면 불필요한 API 호출을 완전히 생략
