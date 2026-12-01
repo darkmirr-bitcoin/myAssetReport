@@ -69,6 +69,7 @@ def generate_daily_ai_analysis(
     모든 종목의 매매 시그널은 이미 파이썬 룰 엔진이 100% 확정했다.
     너는 확정된 시그널을 절대 변경하거나 반박하지 말고, 아래 4개 전략 트랙의 의도와
     거시 경제 맥락을 연결해 간결하고 사실 기반의 한국어 해설만 작성하라.
+    - 현금: USD/KRW 등 현금성 예수금(대기자금). 절대 개별 주식이나 ETF(예: USD 반도체 ETF)로 오인해 매매 의견을 내지 말 것
 
     [전략 트랙별 해설 원칙]
     - 장기: 단기 변동성 무시, 적립 유지 관점
@@ -105,6 +106,8 @@ def generate_daily_ai_analysis(
       }}
     }}
     """
+   [7. 보유 현금성 자산(예수금)]
+    {cash_tickers}      
 
     client = genai.Client(api_key=api_key)
 
