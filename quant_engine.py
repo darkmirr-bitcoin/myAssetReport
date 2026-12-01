@@ -23,6 +23,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 
 from config import (
+    DEFAULT_CASH_TICKERS,
     DEFAULT_CONTRARIAN_TICKERS,
     DEFAULT_HEDGING_TICKERS,
     DEFAULT_LONG_TERM_TICKERS,
