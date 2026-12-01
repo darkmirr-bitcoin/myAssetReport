@@ -136,7 +136,27 @@ def generate_daily_ai_analysis(
             raw_text = (response.text or "").replace("```json", "").replace("```", "").strip()
             parsed = json.loads(raw_text)
 
-            # 필수 키 누락 시에도 호출 측이 안전하게 동작하도록 기본값 병합
+          # 필수 키 누락 시에도 안전하게 동작하도록 변수 분리 후 병합
+            macro_line = parsed.get("macro_one_liner") or fallback["macro_one_liner"]
+            tg_summary = parsed.get("telegram_summary") or fallback["telegram_summary"]
+            pf_brief = parsed.get("portfolio_brief") or fallback["portfolio_brief"]
+            comments = parsed.get("action_comments")
+
             return {
-                "macro_one_liner": str(parsed.get("macro_one_liner") or fallback["macro_one_liner"]),
-                "telegram_summary": str(parsed.get("telegram_summary") or fallback
+                "macro_one_liner": str(macro_line),
+                "telegram_summary": str(tg_summary),
+                "portfolio_brief": str(pf_brief),
+                "action_comments": comments if isinstance(comments, dict) else {},
+            }
+
+        except Exception as e:
+            if "429" in str(e) and attempt < max_retries:
+                wait_sec = 10 * (attempt + 1)
+                print(f"⚠️ Gemini 429 제한, {wait_sec}초 후 재시도 ({attempt + 1}/{max_retries})")
+                time.sleep(wait_sec)
+                continue
+
+            print(f"❌ Gemini AI 분석 생성 실패 (폴백 모드로 진행): {e}")
+            return fallback
+
+    return fallback
