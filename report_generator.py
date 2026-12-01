@@ -60,8 +60,12 @@ def render_action_board_html(
     action_comments = commentary.get("action_comments", {}) or {}
     portfolio_brief = commentary.get("portfolio_brief", "")
 
-    action_items = [s for s in signals if s["signal"] not in ("[홀딩]", "[데이터 없음]")]
+    action_items = [
+        s for s in signals
+        if s["signal"] not in ("[홀딩]", "[데이터 없음]", "[현금 보유]")
+    ]
     holding_items = [s for s in signals if s["signal"] == "[홀딩]"]
+    cash_items = [s for s in signals if s["signal"] == "[현금 보유]"]
     error_items = [s for s in signals if s["signal"] == "[데이터 없음]"]
 
     # config.SIGNAL_STYLES의 우선순위 숫자 기준으로 오름차순 정렬
@@ -131,6 +135,12 @@ def render_action_board_html(
             f"font-size: 0.9em; color: #555;'>"
             f"{_make_signal_badge('[홀딩]')} {hold_tickers}</div>"
         )
+     if cash_items:
+        cash_tickers = ", ".join(html.escape(s["ticker"]) for s in cash_items)
+        blocks.append(
+            f"<div style='margin-top: 8px; font-size: 0.9em; color: #555;'>"
+            f"{_make_signal_badge('[현금 보유]')} {cash_tickers} (대기자금 · 기술적 분석 제외)</div>"
+        )   
 
     if error_items:
         err_tickers = ", ".join(html.escape(s["ticker"]) for s in error_items)
